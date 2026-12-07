@@ -104,7 +104,7 @@ func Layout(t *Table, m *measureResult) *layoutResult {
 		available = 0
 	}
 
-	effMin, effMax, weights := effectiveBounds(t, m, nCols, target)
+	effMin, effMax, floors, weights := effectiveBounds(t, m, nCols, target)
 
 	var minSum int
 	for _, v := range effMin {
@@ -125,14 +125,19 @@ func Layout(t *Table, m *measureResult) *layoutResult {
 		return out
 	}
 	if minSum > available {
-		// Content wants more room than the target gives. Shrink each
-		// column below its natural minimum so the frame still fits;
-		// cells that end up narrower than their unbreakable content
-		// will clip it with an ellipsis via the normal wrap path.
-		// This is not an error — output is well-formed at the target
-		// width. Callers that care can still observe the compression
-		// through the resulting per-column widths.
-		distributeShrunkBudget(out.colAssigned, effMin, available)
+		// Content wants more room than the target gives. Shrink
+		// columns below their natural minimum so the frame still
+		// fits; cells that end up narrower than their unbreakable
+		// content break it or clip it with an ellipsis via the normal
+		// wrap path. The widths the author asked for are kept while
+		// they fit, so the columns that give way are the ones whose
+		// minimum comes from their content. This is not an error —
+		// output is well-formed at the target width. Callers that
+		// care can still observe the compression through the
+		// resulting per-column widths.
+		if !shrinkKeepingFloors(out.colAssigned, effMin, floors, available) {
+			distributeShrunkBudget(out.colAssigned, effMin, available)
+		}
 		out.rowHeights = computeRowHeights(t, out.colAssigned, out.wrapped)
 		return out
 	}
@@ -226,12 +231,16 @@ func effectiveRowSpan(t *Table, c *Cell) int {
 // effectiveBounds combines content measurements with the per-column
 // user configuration into the three parallel slices the solver needs:
 // effMin[i] is the lower bound, effMax[i] the upper bound, and
-// weights[i] the distribution weight (defaulting to 1.0). Percent-
+// weights[i] the distribution weight (defaulting to 1.0). floors[i]
+// is the part of the lower bound the author asked for (min-width or a
+// pinned width), zero when there is none: unlike a content minimum,
+// it is kept when the table has to shrink. Percent-
 // valued column width/min/max (e.g. min-width: 20%) are resolved
 // against target here.
-func effectiveBounds(t *Table, m *measureResult, nCols, target int) (effMin, effMax []int, weights []float64) {
+func effectiveBounds(t *Table, m *measureResult, nCols, target int) (effMin, effMax, floors []int, weights []float64) {
 	effMin = make([]int, nCols)
 	effMax = make([]int, nCols)
+	floors = make([]int, nCols)
 	weights = make([]float64, nCols)
 	for i := range nCols {
 		col := t.Column(i)
@@ -242,9 +251,15 @@ func effectiveBounds(t *Table, m *measureResult, nCols, target int) (effMin, eff
 		if hasUserMin && userMin > minV {
 			minV = userMin
 		}
+		if hasUserMin {
+			floors[i] = userMin
+		}
 
 		var maxV int
 		userWidth, hasUserWidth := columnPinWidth(col, target)
+		if hasUserWidth && userWidth > floors[i] {
+			floors[i] = userWidth
+		}
 		userMax, hasUserMax := columnMaxWidth(col, target)
 		switch {
 		case hasUserWidth:
@@ -276,7 +291,7 @@ func effectiveBounds(t *Table, m *measureResult, nCols, target int) (effMin, eff
 			weights[i] = 1.0
 		}
 	}
-	return effMin, effMax, weights
+	return effMin, effMax, floors, weights
 }
 
 // columnPinWidth resolves the column's pinned width (SetWidth /
@@ -329,6 +344,71 @@ func percentToCols(base, p int) int {
 // Each round allocates floor(weight/totalWeight * remaining) to every
 // flex column; leftover from rounding is distributed one-per-column
 // left-first so the output is deterministic.
+// shrinkKeepingFloors allocates a tight `available` budget into `dst`
+// without taking anything from the widths the author asked for.
+// `floors` holds those widths (zero where the author set none) and
+// `mins` the full per-column minimums, which also account for content.
+//
+// Every column starts at its floor, or at one glyph when it has none.
+// What is left of the budget is shared among the columns whose minimum
+// is larger than that, in proportion to how much larger: those are the
+// columns holding unbreakable content, which can be broken or clipped.
+//
+// It reports false, leaving `dst` untouched, when there is nothing to
+// keep (no column has a floor) or the floors alone do not fit. The
+// caller then falls back to shrinking every column.
+func shrinkKeepingFloors(dst, mins, floors []int, available int) bool {
+	base := make([]int, len(dst))
+	excess := make([]int, len(dst))
+	var baseSum, excessSum int
+	hasFloor := false
+	for i := range dst {
+		base[i] = 1
+		if floors[i] > 0 {
+			hasFloor = true
+			base[i] = floors[i]
+		}
+		if mins[i] > base[i] {
+			excess[i] = mins[i] - base[i]
+		}
+		baseSum += base[i]
+		excessSum += excess[i]
+	}
+	if !hasFloor || baseSum > available {
+		return false
+	}
+
+	copy(dst, base)
+	remaining := available - baseSum
+	if excessSum == 0 {
+		return true
+	}
+	// The minimums do not fit, so the shares never reach the excess of
+	// a column: no column grows past its own minimum here.
+	left := remaining
+	for i, e := range excess {
+		share := e * remaining / excessSum
+		dst[i] += share
+		left -= share
+	}
+	// Hand out what rounding left over, left-first, to the columns
+	// that still sit below their minimum.
+	for left > 0 {
+		progress := false
+		for i := range dst {
+			if left > 0 && dst[i] < mins[i] {
+				dst[i]++
+				left--
+				progress = true
+			}
+		}
+		if !progress {
+			break
+		}
+	}
+	return true
+}
+
 // distributeShrunkBudget allocates a tight `available` budget into
 // `dst` when per-column minimums cannot be honoured. `proportions`
 // (typically effMin) guides the split: columns that naturally want

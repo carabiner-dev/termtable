@@ -33,7 +33,8 @@ by borrowing from outside-span slack columns.
 The upshot:
 
 - `SetWidth(n)` **pins** — column is always exactly `n` wide.
-- `SetMin(n)` **floors** — column is never narrower than `n`.
+- `SetMin(n)` **floors** — column is never narrower than `n`, unless
+  the floors and pins of the table do not fit the target together.
 - `SetMax(n)` **caps** — column is never wider than `n`.
 - `SetWeight(w)` **distributes** — larger weights claim more of the
   leftover budget. Default is `1.0`; `0` opts the column out of the
