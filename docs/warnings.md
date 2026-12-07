@@ -204,8 +204,14 @@ if errors.Is(err, termtable.ErrTargetTooNarrow) {
 Narrower-than-minimum content (long words that don't fit their
 column's share of the target) is **not** an error: the layout
 silently shrinks below the per-column content minimum and the wrap
-pass clips each cell with an ellipsis. The output stays well-formed
-at the target width. Callers don't need to handle this case.
+pass breaks the content or clips each cell with an ellipsis. The
+output stays well-formed at the target width. Callers don't need to
+handle this case.
+
+The columns that give way are the ones whose minimum comes from their
+content. A width the author asked for (`SetMin`, `SetWidth` or their
+CSS equivalents) is kept as long as those widths fit the target by
+themselves; only when they do not is every column shrunk.
 
 ## `Table.LastRenderError` for `String` callers
 

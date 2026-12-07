@@ -5,6 +5,7 @@ package termtable
 
 import (
 	"errors"
+	"strings"
 	"testing"
 )
 
@@ -299,5 +300,138 @@ func TestLayoutEmptyTable(t *testing.T) {
 	}
 	if len(l.rowHeights) != 0 {
 		t.Errorf("rowHeights = %v, want empty", l.rowHeights)
+	}
+}
+
+// TestLayoutShrinkKeepsAuthorWidths verifies that when an unbreakable
+// run in one column pushes the minimums past the target, the columns
+// the author sized (min-width, width) keep their widths: the deficit
+// comes out of the column holding the long run, which is broken across
+// lines anyway.
+func TestLayoutShrinkKeepsAuthorWidths(t *testing.T) {
+	tbl := NewTable(WithTargetWidth(80))
+	tbl.Column(0).Style("white-space: nowrap; min-width: 20%; max-width: 25")
+	tbl.Column(1).Style("white-space: nowrap; width: 15")
+	r := tbl.AddRow()
+	r.AddCell(WithContent("TEST-AC-01.01"))
+	r.AddCell(WithContent("○ NOT_EVALUATED"))
+	r.AddCell(WithContent("sha256:" + strings.Repeat("a", 64)))
+
+	l := Layout(tbl, Measure(tbl))
+	if l.err != nil {
+		t.Fatalf("expected no error, got %v", l.err)
+	}
+	// overhead for 3 cols: (3+1) + 3*2 = 10 → available = 70
+	want := []int{16, 15, 39}
+	for i, w := range want {
+		if l.colAssigned[i] != w {
+			t.Errorf("colAssigned = %v, want %v", l.colAssigned, want)
+			break
+		}
+	}
+
+	out := tbl.String()
+	for i, ln := range splitLines(out) {
+		if w := DisplayWidth(ln); w != 80 {
+			t.Errorf("line %d width = %d, want 80: %q", i, w, ln)
+		}
+	}
+	for _, s := range []string{"TEST-AC-01.01", "○ NOT_EVALUATED"} {
+		if !strings.Contains(out, s) {
+			t.Errorf("expected %q whole in the output:\n%s", s, out)
+		}
+	}
+}
+
+// TestLayoutShrinkFloorsDoNotFit verifies the fallback: when the
+// widths the author asked for do not fit the target by themselves,
+// every column shrinks and the frame still fits.
+func TestLayoutShrinkFloorsDoNotFit(t *testing.T) {
+	tbl := NewTable(WithTargetWidth(20))
+	tbl.Column(0).Style("min-width: 30")
+	tbl.Column(1).Style("min-width: 30")
+	r := tbl.AddRow()
+	r.AddCell(WithContent("one"))
+	r.AddCell(WithContent("two"))
+
+	l := Layout(tbl, Measure(tbl))
+	if l.err != nil {
+		t.Fatalf("expected no error, got %v", l.err)
+	}
+	available := 20 - layoutOverheadCols(2)
+	if total := sumInts(l.colAssigned); total != available {
+		t.Errorf("colAssigned sum = %d, want %d", total, available)
+	}
+	for i, ln := range splitLines(tbl.String()) {
+		if w := DisplayWidth(ln); w != 20 {
+			t.Errorf("line %d width = %d, want 20: %q", i, w, ln)
+		}
+	}
+}
+
+func TestShrinkKeepingFloors(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		mins      []int
+		floors    []int
+		available int
+		ok        bool
+		want      []int
+	}{
+		{
+			name: "floors kept, content column gives way",
+			mins: []int{16, 15, 71}, floors: []int{16, 15, 0},
+			available: 70, ok: true, want: []int{16, 15, 39},
+		},
+		{
+			name: "content columns share in proportion to their excess",
+			mins: []int{10, 41, 21}, floors: []int{10, 0, 0},
+			available: 40, ok: true, want: []int{10, 20, 10},
+		},
+		{
+			name: "rounding leftover goes left-first",
+			mins: []int{10, 12, 12}, floors: []int{10, 0, 0},
+			available: 21, ok: true, want: []int{10, 6, 5},
+		},
+		{
+			name: "content minimum above a floor shrinks down to it",
+			mins: []int{30, 30}, floors: []int{10, 0},
+			available: 30, ok: true, want: []int{18, 12},
+		},
+		{
+			name: "no floors: left to the caller",
+			mins: []int{30, 30}, floors: []int{0, 0},
+			available: 20, ok: false,
+		},
+		{
+			name: "floors do not fit: left to the caller",
+			mins: []int{30, 30}, floors: []int{30, 0},
+			available: 20, ok: false,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dst := make([]int, len(tc.mins))
+			ok := shrinkKeepingFloors(dst, tc.mins, tc.floors, tc.available)
+			if ok != tc.ok {
+				t.Fatalf("ok = %v, want %v", ok, tc.ok)
+			}
+			if !ok {
+				for i, v := range dst {
+					if v != 0 {
+						t.Errorf("dst[%d] = %d, want it untouched", i, v)
+					}
+				}
+				return
+			}
+			if total := sumInts(dst); total != tc.available {
+				t.Errorf("sum = %d, want %d", total, tc.available)
+			}
+			for i := range tc.want {
+				if dst[i] != tc.want[i] {
+					t.Errorf("dst = %v, want %v", dst, tc.want)
+					break
+				}
+			}
+		})
 	}
 }
