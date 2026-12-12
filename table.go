@@ -490,6 +490,24 @@ func lessIndent(width, indent int) int {
 	return 1
 }
 
+// trimLineEnds drops the spaces at the end of every line of a rendered
+// table: the padding of the last cell and the blank seam after it,
+// when the right edge is hidden or not drawn. They cannot be seen, and
+// they turn up in diffs and in whatever the output is piped to. A line
+// closed by a border glyph has none, and neither does one whose last
+// cell is styled: its padding is inside the escape sequences, so a
+// background still fills the cell.
+func trimLineEnds(s string) string {
+	if !strings.Contains(s, " \n") {
+		return s
+	}
+	lines := strings.Split(s, "\n")
+	for i, ln := range lines {
+		lines[i] = strings.TrimRight(ln, " ")
+	}
+	return strings.Join(lines, "\n")
+}
+
 // indentLines prefixes every line of a rendered table with n spaces.
 // The rendered output ends in a newline; the empty remainder after it
 // is left alone so no trailing whitespace-only line is produced.
@@ -562,11 +580,15 @@ func (t *Table) LastRenderError() error { return t.lastRenderErr }
 // cut). Writes to pipes, files, or other non-interactive sinks pass
 // through unclipped. A WithIndent margin is reserved before the clip
 // and emitted in front of every line.
+//
+// No line ends in spaces: where the right edge of the table is not
+// drawn, the padding that would fill a line up to the table's width is
+// left out, so a line may be shorter than the table.
 func (t *Table) WriteTo(w io.Writer) (int64, error) {
 	m := Measure(t)
 	l := Layout(t, m)
 	t.renderWarnings = append(t.renderWarnings[:0], l.warnings...)
-	out := renderTable(t, l, t.opts.border)
+	out := trimLineEnds(renderTable(t, l, t.opts.border))
 	if tty, ok := t.screenWidth(); ok {
 		out = clipToTerminalWidth(out, tty, t.resolveEmojiWidth())
 	}

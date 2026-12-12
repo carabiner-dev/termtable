@@ -6,6 +6,8 @@ package termtable
 import (
 	"strings"
 	"testing"
+
+	"github.com/fatih/color"
 )
 
 // TestBorderEdgeNoneSkipsLines verifies that "border: none" at the
@@ -48,7 +50,8 @@ func TestBorderEdgeHiddenKeepsSpacing(t *testing.T) {
 	r.AddCell(WithContent("B"))
 
 	out := tbl.String()
-	lines := strings.Split(strings.TrimRight(out, "\n"), "\n")
+	// The bottom line is blank: drop only the newline closing it.
+	lines := strings.Split(strings.TrimSuffix(out, "\n"), "\n")
 	// 1 top + 1 content + 1 bottom = 3 lines.
 	if len(lines) != 3 {
 		t.Fatalf("expected 3 lines (hidden preserves spacing), got %d:\n%s", len(lines), out)
@@ -165,5 +168,76 @@ func TestDefaultStillDrawsAllBorders(t *testing.T) {
 	if !strings.ContainsRune(out, '┌') || !strings.ContainsRune(out, '┘') ||
 		!strings.ContainsRune(out, '│') || !strings.ContainsRune(out, '─') {
 		t.Errorf("default output missing expected border glyphs:\n%s", out)
+	}
+}
+
+// No line of the output ends in spaces: where the right edge is not
+// drawn, the padding up to the table's width is left out.
+func TestBorderlessLinesDoNotEndInSpaces(t *testing.T) {
+	for _, style := range []string{"border: none", "border: hidden"} {
+		tbl := NewTable(WithTargetWidth(40), WithTableStyle(style))
+		hdr := tbl.AddHeader(WithRowBorderBottom(BorderEdgeSolid))
+		hdr.AddCell(WithContent("Name"))
+		hdr.AddCell(WithContent("Age"))
+		r := tbl.AddRow()
+		r.AddCell(WithContent("alice"))
+		r.AddCell(WithContent("30"))
+
+		out := tbl.String()
+		for _, line := range strings.Split(out, "\n") {
+			if strings.HasSuffix(line, " ") {
+				t.Errorf("%s: line ends in spaces: %q", style, line)
+			}
+		}
+		// Columns are still aligned: the second starts at the same
+		// place in the header and in the row.
+		var header, row string
+		for _, line := range strings.Split(out, "\n") {
+			switch {
+			case strings.Contains(line, "Name"):
+				header = line
+			case strings.Contains(line, "alice"):
+				row = line
+			}
+		}
+		if strings.Index(header, "Age") != strings.Index(row, "30") {
+			t.Errorf("%s: columns are not aligned:\n%s", style, out)
+		}
+	}
+}
+
+// A drawn right edge closes every line at the table's width.
+func TestBorderedLinesKeepTheirWidth(t *testing.T) {
+	tbl := NewTable(WithTargetWidth(30))
+	r := tbl.AddRow()
+	r.AddCell(WithContent("a"))
+	r.AddCell(WithContent("b"))
+
+	for _, line := range strings.Split(strings.TrimSuffix(tbl.String(), "\n"), "\n") {
+		if w := DisplayWidth(line); w != 30 {
+			t.Errorf("line is %d wide, want 30: %q", w, line)
+		}
+	}
+}
+
+// The padding of a styled cell is part of its styling and is kept, so
+// a background fills the cell up to its edge.
+func TestStyledLastCellKeepsItsPadding(t *testing.T) {
+	saved := color.NoColor
+	color.NoColor = false
+	t.Cleanup(func() { color.NoColor = saved })
+
+	tbl := NewTable(WithTargetWidth(30), WithTableStyle("border: none"))
+	r := tbl.AddRow()
+	r.AddCell(WithContent("a"))
+	r.AddCell(WithContent("b"), WithBackgroundColor("blue"))
+
+	line := strings.SplitN(tbl.String(), "\n", 2)[0]
+	if strings.HasSuffix(line, " ") {
+		t.Errorf("line ends in spaces: %q", line)
+	}
+	// 30 less the seam that is not drawn after the last cell.
+	if w := DisplayWidth(line); w != 29 {
+		t.Errorf("styled line is %d wide, want 29: %q", w, line)
 	}
 }

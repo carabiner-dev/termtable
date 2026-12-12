@@ -101,7 +101,8 @@ corners, T-joins, and crosses render as `+`.
 
 Every border glyph is replaced with U+0020 (space). The grid spacing
 is preserved, so columns stay aligned, but no visible dividers are
-drawn. Combine with `WithTablePadding(termtable.Padding{})` to
+drawn. Lines do not end in spaces, so the lines between rows are
+empty. Combine with `WithTablePadding(termtable.Padding{})` to
 collapse padding too.
 
 ```
@@ -138,7 +139,7 @@ control whether a given edge is drawn. Each accepts one of:
 | Value    | Effect                                                       |
 |:---------|:-------------------------------------------------------------|
 | `solid`  | Draw the edge using the table's BorderSet glyphs (default).  |
-| `hidden` | Emit the line but fill with spaces — preserves grid spacing. |
+| `hidden` | Emit the line but leave it blank — preserves grid spacing. |
 | `none`   | Omit the edge entirely. If every cell at a boundary agrees, the line is dropped from the output (no blank line). |
 
 Resolution at each boundary follows the **Solid > Hidden > None**
