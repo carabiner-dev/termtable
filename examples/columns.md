@@ -1,7 +1,8 @@
 # Column configuration
 
 Three knobs compose: `SetMin` for a floor, `SetWidth` to pin,
-`SetWeight` to distribute leftover proportionally. Here the first
+`SetWeight` to distribute leftover proportionally, once every
+column has the width its content needs. Here the first
 column is anchored at min=12, the second is pinned at exactly 6
 and center-aligned, and the third flexes three times as much as
 everything else.
@@ -32,13 +33,13 @@ fmt.Print(t.String())
 ```
 
 ```
-┌────────────────────┬────────┬────────────────────────────┐
-│ Check              │  Sts   │ Message                    │
-├────────────────────┼────────┼────────────────────────────┤
-│ OSPS-BR-05         │  PASS  │ all criteria satisfied     │
-├────────────────────┼────────┼────────────────────────────┤
-│ OSPS-DO-02         │  FAIL  │ needs attention soon       │
-└────────────────────┴────────┴────────────────────────────┘
+┌─────────────────┬────────┬───────────────────────────────┐
+│ Check           │  Sts   │ Message                       │
+├─────────────────┼────────┼───────────────────────────────┤
+│ OSPS-BR-05      │  PASS  │ all criteria satisfied        │
+├─────────────────┼────────┼───────────────────────────────┤
+│ OSPS-DO-02      │  FAIL  │ needs attention soon          │
+└─────────────────┴────────┴───────────────────────────────┘
 ```
 
 Same layout using CSS on columns:

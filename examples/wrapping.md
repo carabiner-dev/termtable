@@ -33,19 +33,18 @@ fmt.Print(t.String())
 ```
 
 ```
-┌────────────────┬─────────────────────┐
-│ Name           │ Description         │
-├────────────────┼─────────────────────┤
-│ multi          │ this is a long      │
-│                │ description that    │
-│                │ wraps across        │
-│                │ several lines       │
-├────────────────┼─────────────────────┤
-│ single         │ this is a long des… │
-├────────────────┼─────────────────────┤
-│ clamp          │ this is a long      │
-│                │ description that…   │
-└────────────────┴─────────────────────┘
+┌────────┬─────────────────────────────┐
+│ Name   │ Description                 │
+├────────┼─────────────────────────────┤
+│ multi  │ this is a long description  │
+│        │ that wraps across several   │
+│        │ lines                       │
+├────────┼─────────────────────────────┤
+│ single │ this is a long description… │
+├────────┼─────────────────────────────┤
+│ clamp  │ this is a long description  │
+│        │ that wraps across several…  │
+└────────┴─────────────────────────────┘
 ```
 
 All three are expressible as CSS too:

@@ -34,12 +34,12 @@ fmt.Print(t.String())
 ```
 
 ```
-╭─────────────────┬──────────┬───────────────────╮
-│ Check           │  Status  │ Message           │
-├─────────────────┼──────────┼───────────────────┤
-│ OSPS-BR-05      │   PASS   │ all criteria      │
-│                 │          │ satisfied         │
-╰─────────────────┴──────────┴───────────────────╯
+╭──────────────┬──────────┬──────────────────────╮
+│ Check        │  Status  │ Message              │
+├──────────────┼──────────┼──────────────────────┤
+│ OSPS-BR-05   │   PASS   │ all criteria         │
+│              │          │ satisfied            │
+╰──────────────┴──────────┴──────────────────────╯
 ```
 
 All supported properties and their value grammars are listed in

@@ -435,3 +435,126 @@ func TestShrinkKeepingFloors(t *testing.T) {
 		})
 	}
 }
+
+// layoutWidths lays tbl out and returns the content width of each
+// column.
+func layoutWidths(t *testing.T, tbl *Table) []int {
+	t.Helper()
+	l := Layout(tbl, Measure(tbl))
+	if l.err != nil {
+		t.Fatalf("unexpected err: %v", l.err)
+	}
+	return l.colAssigned
+}
+
+func assertWidths(t *testing.T, got, want []int) {
+	t.Helper()
+	if len(got) != len(want) {
+		t.Fatalf("widths = %v, want %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("widths = %v, want %v", got, want)
+		}
+	}
+}
+
+// A column gets the width its content needs before any column is
+// padded: a short column does not sit half empty while its neighbour
+// wraps.
+func TestLayoutContentBeforePadding(t *testing.T) {
+	// overhead = 7, available = 33. An equal split would give 17 and
+	// 16, wrapping the second column; its content needs 22.
+	tbl := NewTable(WithTargetWidth(40))
+	r := tbl.AddRow()
+	r.AddCell(WithContent("id"))
+	r.AddCell(WithContent("all criteria satisfied"))
+
+	// Content takes 2 + 22; the 9 left over are split 5 and 4.
+	assertWidths(t, layoutWidths(t, tbl), []int{7, 26})
+}
+
+// When the content does not fit, the columns that need less than
+// their share are whole and pass the rest on.
+func TestLayoutShortColumnsPassTheirShareOn(t *testing.T) {
+	// overhead = 10, available = 30. The first two columns need 4
+	// and 6; the third takes the 20 that remain of the 50 it wants.
+	tbl := NewTable(WithTargetWidth(40))
+	r := tbl.AddRow()
+	r.AddCell(WithContent("kind"))
+	r.AddCell(WithContent("abc-01"))
+	r.AddCell(WithContent(strings.Repeat("word ", 10)))
+
+	assertWidths(t, layoutWidths(t, tbl), []int{4, 6, 20})
+}
+
+// Weights say how columns short of their content share the budget,
+// as they did before.
+func TestLayoutWeightsShareShortage(t *testing.T) {
+	// overhead = 7, available = 33, both columns want 49 and have a
+	// minimum of 4: the 25 above the minimums are split 1 to 4.
+	tbl := NewTable(WithTargetWidth(40))
+	tbl.Column(1).SetWeight(4)
+	r := tbl.AddRow()
+	r.AddCell(WithContent(strings.TrimSpace(strings.Repeat("word ", 10))))
+	r.AddCell(WithContent(strings.TrimSpace(strings.Repeat("word ", 10))))
+
+	assertWidths(t, layoutWidths(t, tbl), []int{9, 24})
+}
+
+// Once every column fits, weights share what is left over.
+func TestLayoutWeightsSharePadding(t *testing.T) {
+	// overhead = 7, available = 33. Content takes 1 + 1, the 31 left
+	// over are split 1 to 3 on top of it.
+	tbl := NewTable(WithTargetWidth(40))
+	tbl.Column(1).SetWeight(3)
+	r := tbl.AddRow()
+	r.AddCell(WithContent("a"))
+	r.AddCell(WithContent("b"))
+
+	got := layoutWidths(t, tbl)
+	if got[0]+got[1] != 33 || got[1] < 23 || got[1] > 25 {
+		t.Fatalf("widths = %v, want about 1 to 3 of 33", got)
+	}
+}
+
+// A column with no weight takes part in neither round: it stays at
+// its minimum, the longest word of its content.
+func TestLayoutZeroWeightStaysAtMinimum(t *testing.T) {
+	tbl := NewTable(WithTargetWidth(40))
+	tbl.Column(0).SetWeight(0)
+	r := tbl.AddRow()
+	r.AddCell(WithContent("two words"))
+	r.AddCell(WithContent("b"))
+
+	assertWidths(t, layoutWidths(t, tbl), []int{5, 28})
+}
+
+// A cap holds below the width the content needs.
+func TestLayoutMaxCapsContentWidth(t *testing.T) {
+	tbl := NewTable(WithTargetWidth(40))
+	tbl.Column(0).SetMax(8)
+	r := tbl.AddRow()
+	r.AddCell(WithContent("several short words here"))
+	r.AddCell(WithContent("b"))
+
+	assertWidths(t, layoutWidths(t, tbl), []int{8, 25})
+}
+
+// A single-line column is given its content like any other, and cut
+// only when the table is too narrow for it.
+func TestLayoutSingleLineColumnsFitContent(t *testing.T) {
+	build := func(width int) *Table {
+		tbl := NewTable(WithTargetWidth(width))
+		tbl.Column(0).Style("white-space: nowrap")
+		tbl.Column(1).Style("white-space: nowrap")
+		r := tbl.AddRow()
+		r.AddCell(WithContent("set"))
+		r.AddCell(WithContent("a sentence that is thirty wide"))
+		return tbl
+	}
+	// available = 33: both fit (3 + 30), nothing is left over.
+	assertWidths(t, layoutWidths(t, build(40)), []int{3, 30})
+	// available = 23: the short column is whole, the long one cut.
+	assertWidths(t, layoutWidths(t, build(30)), []int{3, 20})
+}
