@@ -54,8 +54,10 @@ others wrap, or are cut when their cells are single lines
 (`white-space: nowrap`).
 
 To choose which columns give way, floor the ones that must stay
-whole. The content minimum of a single-line column is one cell,
-enough for the ellipsis, so only a floor guarantees it is never cut.
+whole. The content minimum of a single-line column is four cells
+(`abc…`), or its content when that is shorter: enough to never be
+left with a bare ellipsis, but only a floor guarantees it is never
+cut.
 Measure with `DisplayWidth`, which counts terminal cells and ignores
 ANSI escapes:
 
@@ -306,6 +308,12 @@ whose unbreakable minimum exceeds the requested pin, the column
 overflows rather than truncating content. Use `SetMax` if you
 actively want content clipped to a cap; the wrapper will trim with
 an ellipsis.
+
+**Single-line columns have a content minimum too.** A cell that
+does not wrap asks for four cells (`abc…`), or for its content when
+that is shorter, so a column is never reduced to a bare ellipsis
+while the table has room for every minimum. A `SetWidth` or `SetMax`
+below four is raised to it for longer content.
 
 **`SetWeight(0)` anchors the column.** A zero weight opts the
 column out of both distribution passes. Combined with the

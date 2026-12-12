@@ -34,6 +34,12 @@ type readerErr struct {
 	err    error
 }
 
+// singleLineMinWidth is the content minimum of a single-line cell
+// longer than it: three cells of content and the ellipsis. Like every
+// content minimum it gives way when the table is too narrow for the
+// minimums of all its columns.
+const singleLineMinWidth = 4
+
 // Measure performs Pass 1 of rendering: it walks every cell in the
 // table, consumes any WithReader content (caching the bytes), and
 // accumulates per-column minimum and desired display widths.
@@ -62,13 +68,15 @@ func Measure(t *Table) *measureResult {
 			// Multi-line cells need at least the widest unbreakable
 			// run so wrapping never has to hard-break a single word.
 			minW = minUnbreakableWidthFor(content, mode)
-		} else if content != "" {
-			// Single-line cells trim to whatever width the column
-			// gets. One column is enough to render the ellipsis or
-			// a clipped prefix.
-			minW = 1
 		}
 		desW := maxLineWidthFor(content, mode)
+		if !wrap {
+			// Single-line cells trim to the width the column gets,
+			// but a cell cut down to its ellipsis says nothing:
+			// ask for enough to show the start of the content, or
+			// all of it when it is shorter than that.
+			minW = min(desW, singleLineMinWidth)
+		}
 		if c.colSpan == 1 {
 			if minW > out.colMin[c.gridCol] {
 				out.colMin[c.gridCol] = minW
