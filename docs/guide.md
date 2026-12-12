@@ -101,8 +101,9 @@ h.AddCell(termtable.WithContent("Status"))
 ### Step 3 — a third column, column-level alignment
 
 Column 1 gets centre alignment via `SetAlign`; every cell in it
-inherits. The message column wraps naturally when content is
-longer than the column's share of the budget.
+inherits. Each column first gets the width its content needs, so
+the message stays on one line; it would wrap only if the table were
+too narrow for all three.
 
 ```go
 t.Column(1).SetAlign(termtable.AlignCenter)
@@ -116,14 +117,13 @@ r2.AddCell(termtable.WithContent("review deps"))
 ```
 
 ```
-┌───────────────┬──────────┬───────────┐
-│ Check         │  Status  │ Message   │
-├───────────────┼──────────┼───────────┤
-│ OSPS-BR-05    │   PASS   │ all good  │
-├───────────────┼──────────┼───────────┤
-│ OSPS-DO-02    │   FAIL   │ review    │
-│               │          │ deps      │
-└───────────────┴──────────┴───────────┘
+┌─────────────┬─────────┬──────────────┐
+│ Check       │ Status  │ Message      │
+├─────────────┼─────────┼──────────────┤
+│ OSPS-BR-05  │  PASS   │ all good     │
+├─────────────┼─────────┼──────────────┤
+│ OSPS-DO-02  │  FAIL   │ review deps  │
+└─────────────┴─────────┴──────────────┘
 ```
 
 ### Step 4 — banner header, footer, colspan
@@ -150,14 +150,13 @@ f.AddCell(
 ```
 ┌──────────────────────────────────────┐
 │          Evaluation Results          │
-├───────────────┬──────────┬───────────┤
-│ Check         │  Status  │ Message   │
-├───────────────┼──────────┼───────────┤
-│ OSPS-BR-05    │   PASS   │ all good  │
-├───────────────┼──────────┼───────────┤
-│ OSPS-DO-02    │   FAIL   │ review    │
-│               │          │ deps      │
-├───────────────┴──────────┴───────────┤
+├─────────────┬─────────┬──────────────┤
+│ Check       │ Status  │ Message      │
+├─────────────┼─────────┼──────────────┤
+│ OSPS-BR-05  │  PASS   │ all good     │
+├─────────────┼─────────┼──────────────┤
+│ OSPS-DO-02  │  FAIL   │ review deps  │
+├─────────────┴─────────┴──────────────┤
 │          1 passed, 1 failed          │
 └──────────────────────────────────────┘
 ```
@@ -383,10 +382,10 @@ four things, each from a different page of these docs:
    is cut with an ellipsis instead of wrapping
    ([wrapping](wrapping.md)).
 3. `WithMaxWidthPercent(100)`, to use the whole terminal.
-4. A floor and a weight per column
-   ([columns](columns.md#sizing-columns-by-their-content)): without
-   them a single-line column may shrink to its ellipsis, and leftover
-   width is shared equally, not by need.
+4. A floor on the columns that must stay whole
+   ([columns](columns.md#sizing-columns-by-their-content)): a
+   single-line column may otherwise be cut like the others when the
+   terminal is narrow.
 
 [examples/listing.md](../examples/listing.md) has it whole.
 
@@ -395,7 +394,7 @@ Both call the same three-pass pipeline:
 1. **Measure** — walks every cell, consumes any `WithReader`
    sources, computes per-column minimum and desired widths.
 2. **Layout** — distributes the target width across columns using
-   the equal-split-with-weights solver (see
+   the content-first, weighted solver (see
    [columns.md](columns.md) for the exact algorithm), then wraps
    each cell's content to its allotted width and sums row
    heights.

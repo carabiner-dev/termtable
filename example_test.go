@@ -66,11 +66,11 @@ func Example_columns() {
 
 	fmt.Print(t.String())
 	// Output:
-	// ┌───────────────┬────────┬─────────────┐
-	// │ Check         │  Sts   │ Message     │
-	// ├───────────────┼────────┼─────────────┤
-	// │ lookup        │   OK   │ all good    │
-	// └───────────────┴────────┴─────────────┘
+	// ┌──────────────┬────────┬──────────────┐
+	// │ Check        │  Sts   │ Message      │
+	// ├──────────────┼────────┼──────────────┤
+	// │ lookup       │   OK   │ all good     │
+	// └──────────────┴────────┴──────────────┘
 }
 
 // Example_borderStyle shows selecting an alternate border glyph set
@@ -139,12 +139,10 @@ func Example_listing() {
 		}
 	}
 
-	// What a row is picked by is never shortened and takes no leftover.
-	t.Column(0).SetMin(widest[0]).SetWeight(0)
-	t.Column(1).SetMin(widest[1]).SetWeight(0)
-	// The rest share the remaining width by what each needs.
-	t.Column(2).SetWeight(float64(widest[2]))
-	t.Column(3).SetWeight(float64(widest[3]))
+	// What a row is picked by is never shortened: the other columns
+	// give way when the terminal is narrow.
+	t.Column(0).SetMin(widest[0])
+	t.Column(1).SetMin(widest[1])
 	// A path is told apart by both of its ends.
 	t.Column(3).Style("text-overflow-position: middle")
 
@@ -154,9 +152,9 @@ func Example_listing() {
 		fmt.Println(strings.TrimRight(line, " "))
 	}
 	// Output:
-	//   KIND     ID                NAME                 PATH
+	//   KIND     ID                NAME              PATH
 	//  ──────────────────────────────────────────────────────────────
-	//   policy   sbom-author       SBOM names its au…   polic…r.json
-	//   policy   slsa-builder-id   Provenance was bu…   polic…d.json
-	//   set      release           Checks to run bef…   sets/…y.json
+	//   policy   sbom-author       SBOM names its…   policie…or.json
+	//   policy   slsa-builder-id   Provenance was…   policie…id.json
+	//   set      release           Checks to run …   sets/re…cy.json
 }

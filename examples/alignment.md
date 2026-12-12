@@ -30,14 +30,12 @@ fmt.Print(t.String())
 ```
 
 ```
-┌───────────┬───────────┬──────────────┐
-│ Check     │  Status   │        Notes │
-├───────────┼───────────┼──────────────┤
-│ lookup    │   PASS    │ retried      │
-│           │           │ twice        │
-│           │           │ then         │
-│           │           │ succeeded    │
-└───────────┴───────────┴──────────────┘
+┌──────────┬─────────┬─────────────────┐
+│ Check    │ Status  │           Notes │
+├──────────┼─────────┼─────────────────┤
+│ lookup   │  PASS   │ retried twice   │
+│          │         │ then succeeded  │
+└──────────┴─────────┴─────────────────┘
 ```
 
 Related docs: [../docs/styling.md](../docs/styling.md) for the full

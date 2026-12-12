@@ -65,9 +65,11 @@ type layoutResult struct {
 //     fires when the budget cannot even give every column a single
 //     glyph (available < nCols).
 //  3. Initialize colAssigned to effMin. Water-fill the remaining
-//     budget by column weights (default 1.0), capped at effMax per
-//     column. Rounding leftovers distribute one-per-column left-first
-//     until consumed.
+//     budget by column weights (default 1.0) in two rounds: first
+//     capped at each column's desired width (its content unwrapped),
+//     so no column is padded while another wraps or is cut; then, with
+//     what is left, capped at effMax. Rounding leftovers distribute
+//     one-per-column left-first until consumed.
 //  4. Multi-span constraint pass: for each multi-span cell, borrow
 //     width from outside-span slack until the cell's min fits across
 //     its columns. Donors must remain >= effMin; receivers must
@@ -143,6 +145,11 @@ func Layout(t *Table, m *measureResult) *layoutResult {
 	}
 
 	copy(out.colAssigned, effMin)
+	// Content first: grow the columns by weight no further than what
+	// each needs to show its content unwrapped and whole, so the share
+	// a column has no use for goes to the ones still short. What is
+	// left once every column fits is then spread by weight as padding.
+	distributeByWeights(out.colAssigned, desiredBounds(m.colDesired, effMin, effMax), weights, available)
 	distributeByWeights(out.colAssigned, effMax, weights, available)
 
 	for _, cons := range m.multiSpans {
@@ -292,6 +299,17 @@ func effectiveBounds(t *Table, m *measureResult, nCols, target int) (effMin, eff
 		}
 	}
 	return effMin, effMax, floors, weights
+}
+
+// desiredBounds returns, per column, the width at which its content is
+// shown unwrapped and whole, kept within the column's bounds: the cap
+// of the first round of the water-fill.
+func desiredBounds(desired, effMin, effMax []int) []int {
+	caps := make([]int, len(desired))
+	for i, d := range desired {
+		caps[i] = min(max(d, effMin[i]), effMax[i])
+	}
+	return caps
 }
 
 // columnPinWidth resolves the column's pinned width (SetWidth /

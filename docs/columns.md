@@ -21,14 +21,17 @@ Both paths share the same storage — mix and match freely.
 
 ## The layout solver in one paragraph
 
-The table's target width is allocated to columns in four passes.
+The table's target width is allocated to columns in five passes.
 First, each column's **effective minimum** is set to
 `max(contentMinimum, userMin)`. Second, columns with an explicit
 `SetWidth` are **pinned** (min and max both equal the requested
-width). Third, the remaining budget is **water-filled** by
-`weight` into the flex columns, capped at each column's `SetMax`.
-Fourth, any multi-span cell's minimum-width constraint is satisfied
-by borrowing from outside-span slack columns.
+width). Third, the remaining budget is **water-filled** by `weight`
+into the flex columns, no further than the width each needs to show
+its content on one line: a column that needs little passes its share
+on to the ones still short. Fourth, what is left once every column
+fits is water-filled by `weight` again, as padding, capped at each
+column's `SetMax`. Fifth, any multi-span cell's minimum-width
+constraint is satisfied by borrowing from outside-span slack columns.
 
 The upshot:
 
@@ -37,25 +40,24 @@ The upshot:
   the floors and pins of the table do not fit the target together.
 - `SetMax(n)` **caps** — column is never wider than `n`.
 - `SetWeight(w)` **distributes** — larger weights claim more of the
-  leftover budget. Default is `1.0`; `0` opts the column out of the
-  leftover entirely.
+  budget while columns are short of their content, and more of the
+  leftover once they fit. Default is `1.0`; `0` opts the column out
+  of both: it stays at its minimum.
 
 ## Sizing columns by their content
 
-Two things about the solver surprise when cells are single lines
-(`white-space: nowrap`):
+Columns are filled to their content before any padding is handed
+out, so a table with room for everything shows everything without
+configuration. When the table is too narrow, the budget is shared by
+weight and the columns that need less than their share are whole; the
+others wrap, or are cut when their cells are single lines
+(`white-space: nowrap`).
 
-- **The content minimum of a single-line column is one cell wide**,
-  enough for the ellipsis. Nothing stops the solver from shrinking a
-  column of short identifiers to `…` when the table is tight.
-- **Leftover width is shared by weight, not by need.** With the
-  default weight of `1.0` a column holding `set` and one holding a
-  sentence get the same share: the first is padded, the second cut.
-
-Both are solved by telling the solver what each column holds. Measure
-with `DisplayWidth`, which counts terminal cells and ignores ANSI
-escapes, then floor the columns that must stay whole and weight the
-others by their widest content:
+To choose which columns give way, floor the ones that must stay
+whole. The content minimum of a single-line column is one cell,
+enough for the ellipsis, so only a floor guarantees it is never cut.
+Measure with `DisplayWidth`, which counts terminal cells and ignores
+ANSI escapes:
 
 ```go
 widest := make([]int, len(titles))
@@ -65,15 +67,13 @@ for _, row := range rows {
     }
 }
 
-t.Column(0).SetMin(widest[0]).SetWeight(0) // never shortened, takes no leftover
-t.Column(1).SetMin(widest[1]).SetWeight(0)
-t.Column(2).SetWeight(float64(widest[2]))  // share the rest by need
-t.Column(3).SetWeight(float64(widest[3]))
+t.Column(0).SetMin(widest[0]) // never shortened
+t.Column(1).SetMin(widest[1])
 ```
 
-`SetMax(widest[i])` on a flex column also keeps it from growing past
-its content; the width it refuses is not handed on, so the table
-renders narrower than its target.
+Weights then say how the columns that are cut share the shortage:
+`SetWeight(float64(widest[i]))` cuts them in proportion to what each
+holds instead of to the same width.
 
 ## Methods and CSS equivalents
 
@@ -116,67 +116,64 @@ Every sample uses `WithTargetWidth(60)` and the same 3-column body,
 so the effects are directly comparable. The configuration shown
 above each sample is the **only** difference between runs.
 
-### Default — equal split
+### Default — content first, then an equal split
 
-All three columns have `weight=1` and no bounds, so the available
-budget is divided equally.
+All three columns have `weight=1` and no bounds. Each first gets the
+width its content needs, so the message is not wrapped while its
+neighbours sit half empty; what is left over is divided equally.
 
 ```go
 t := termtable.NewTable(termtable.WithTargetWidth(60))
 ```
 
 ```
-┌─────────────────────┬────────────────┬───────────────────┐
-│ Check               │ Status         │ Message           │
-├─────────────────────┼────────────────┼───────────────────┤
-│ OSPS-BR-05          │ PASS           │ all criteria      │
-│                     │                │ satisfied         │
-├─────────────────────┼────────────────┼───────────────────┤
-│ OSPS-DO-02          │ FAIL           │ needs attention   │
-│                     │                │ soon              │
-└─────────────────────┴────────────────┴───────────────────┘
+┌────────────────┬────────────┬────────────────────────────┐
+│ Check          │ Status     │ Message                    │
+├────────────────┼────────────┼────────────────────────────┤
+│ OSPS-BR-05     │ PASS       │ all criteria satisfied     │
+├────────────────┼────────────┼────────────────────────────┤
+│ OSPS-DO-02     │ FAIL       │ needs attention soon       │
+└────────────────┴────────────┴────────────────────────────┘
 ```
 
 ### `SetWidth(8)` on column 1 — pinned
 
 Column 1 is locked at 8 content columns regardless of the target
-width; columns 0 and 2 absorb the remainder equally.
+width; columns 0 and 2 take what their content needs and share the
+remainder equally.
 
 ```go
 t.Column(1).SetWidth(8)
 ```
 
 ```
-┌────────────────────────┬──────────┬──────────────────────┐
-│ Check                  │ Status   │ Message              │
-├────────────────────────┼──────────┼──────────────────────┤
-│ OSPS-BR-05             │ PASS     │ all criteria         │
-│                        │          │ satisfied            │
-├────────────────────────┼──────────┼──────────────────────┤
-│ OSPS-DO-02             │ FAIL     │ needs attention soon │
-└────────────────────────┴──────────┴──────────────────────┘
+┌─────────────────┬──────────┬─────────────────────────────┐
+│ Check           │ Status   │ Message                     │
+├─────────────────┼──────────┼─────────────────────────────┤
+│ OSPS-BR-05      │ PASS     │ all criteria satisfied      │
+├─────────────────┼──────────┼─────────────────────────────┤
+│ OSPS-DO-02      │ FAIL     │ needs attention soon        │
+└─────────────────┴──────────┴─────────────────────────────┘
 ```
 
 ### `SetMin(14)` on column 0 — floor
 
 Column 0's content ("OSPS-BR-05" = 10 columns) is not enough to
-exercise the floor naturally; the user-min pushes it to 14 and the
-solver pays the debt from the widest slack column.
+exercise the floor naturally; the user-min starts it at 14, and it
+takes its share of the leftover on top of that.
 
 ```go
 t.Column(0).SetMin(14)
 ```
 
 ```
-┌───────────────────────┬───────────────┬──────────────────┐
-│ Check                 │ Status        │ Message          │
-├───────────────────────┼───────────────┼──────────────────┤
-│ OSPS-BR-05            │ PASS          │ all criteria     │
-│                       │               │ satisfied        │
-├───────────────────────┼───────────────┼──────────────────┤
-│ OSPS-DO-02            │ FAIL          │ needs attention  │
-│                       │               │ soon             │
-└───────────────────────┴───────────────┴──────────────────┘
+┌───────────────────┬───────────┬──────────────────────────┐
+│ Check             │ Status    │ Message                  │
+├───────────────────┼───────────┼──────────────────────────┤
+│ OSPS-BR-05        │ PASS      │ all criteria satisfied   │
+├───────────────────┼───────────┼──────────────────────────┤
+│ OSPS-DO-02        │ FAIL      │ needs attention soon     │
+└───────────────────┴───────────┴──────────────────────────┘
 ```
 
 ### `SetMax(6)` on column 1 — cap
@@ -190,34 +187,33 @@ t.Column(1).SetMax(6)
 ```
 
 ```
-┌─────────────────────────┬────────┬───────────────────────┐
-│ Check                   │ Status │ Message               │
-├─────────────────────────┼────────┼───────────────────────┤
-│ OSPS-BR-05              │ PASS   │ all criteria          │
-│                         │        │ satisfied             │
-├─────────────────────────┼────────┼───────────────────────┤
-│ OSPS-DO-02              │ FAIL   │ needs attention soon  │
-└─────────────────────────┴────────┴───────────────────────┘
+┌──────────────────┬────────┬──────────────────────────────┐
+│ Check            │ Status │ Message                      │
+├──────────────────┼────────┼──────────────────────────────┤
+│ OSPS-BR-05       │ PASS   │ all criteria satisfied       │
+├──────────────────┼────────┼──────────────────────────────┤
+│ OSPS-DO-02       │ FAIL   │ needs attention soon         │
+└──────────────────┴────────┴──────────────────────────────┘
 ```
 
 ### `SetWeight(3)` on column 2 — flex
 
-Columns 0 and 1 keep `weight=1`. Column 2 claims three times as
-much of the leftover budget, producing a wide message area with
-shorter sibling columns.
+Columns 0 and 1 keep `weight=1`. Once every column fits its content,
+column 2 claims three times as much of the leftover budget, producing
+a wide message area with shorter sibling columns.
 
 ```go
 t.Column(2).SetWeight(3)
 ```
 
 ```
-┌─────────────────┬─────────────┬──────────────────────────┐
-│ Check           │ Status      │ Message                  │
-├─────────────────┼─────────────┼──────────────────────────┤
-│ OSPS-BR-05      │ PASS        │ all criteria satisfied   │
-├─────────────────┼─────────────┼──────────────────────────┤
-│ OSPS-DO-02      │ FAIL        │ needs attention soon     │
-└─────────────────┴─────────────┴──────────────────────────┘
+┌───────────────┬──────────┬───────────────────────────────┐
+│ Check         │ Status   │ Message                       │
+├───────────────┼──────────┼───────────────────────────────┤
+│ OSPS-BR-05    │ PASS     │ all criteria satisfied        │
+├───────────────┼──────────┼───────────────────────────────┤
+│ OSPS-DO-02    │ FAIL     │ needs attention soon          │
+└───────────────┴──────────┴───────────────────────────────┘
 ```
 
 ### Column alignment cascade
@@ -232,14 +228,13 @@ t.Column(1).SetWidth(8).SetAlign(termtable.AlignCenter)
 ```
 
 ```
-┌────────────────────────┬──────────┬──────────────────────┐
-│ Check                  │  Status  │ Message              │
-├────────────────────────┼──────────┼──────────────────────┤
-│ OSPS-BR-05             │   PASS   │ all criteria         │
-│                        │          │ satisfied            │
-├────────────────────────┼──────────┼──────────────────────┤
-│ OSPS-DO-02             │   FAIL   │ needs attention soon │
-└────────────────────────┴──────────┴──────────────────────┘
+┌─────────────────┬──────────┬─────────────────────────────┐
+│ Check           │  Status  │ Message                     │
+├─────────────────┼──────────┼─────────────────────────────┤
+│ OSPS-BR-05      │   PASS   │ all criteria satisfied      │
+├─────────────────┼──────────┼─────────────────────────────┤
+│ OSPS-DO-02      │   FAIL   │ needs attention soon        │
+└─────────────────┴──────────┴─────────────────────────────┘
 ```
 
 ### Vertical alignment — `SetVAlign` / `vertical-align`
@@ -256,31 +251,31 @@ t.Column(0).SetVAlign(termtable.VAlignMiddle) // or VAlignBottom / VAlignTop
 Top (default):
 
 ```
-┌──────────────────┬───────────────────┐
-│ short            │ this is a much    │
-│                  │ longer message    │
-│                  │ that must wrap    │
-└──────────────────┴───────────────────┘
+┌───────┬──────────────────────────────┐
+│ short │ this is a much longer        │
+│       │ message that must wrap       │
+│       │ across three whole lines     │
+└───────┴──────────────────────────────┘
 ```
 
 Middle:
 
 ```
-┌──────────────────┬───────────────────┐
-│                  │ this is a much    │
-│ short            │ longer message    │
-│                  │ that must wrap    │
-└──────────────────┴───────────────────┘
+┌───────┬──────────────────────────────┐
+│       │ this is a much longer        │
+│ short │ message that must wrap       │
+│       │ across three whole lines     │
+└───────┴──────────────────────────────┘
 ```
 
 Bottom:
 
 ```
-┌──────────────────┬───────────────────┐
-│                  │ this is a much    │
-│                  │ longer message    │
-│ short            │ that must wrap    │
-└──────────────────┴───────────────────┘
+┌───────┬──────────────────────────────┐
+│       │ this is a much longer        │
+│       │ message that must wrap       │
+│ short │ across three whole lines     │
+└───────┴──────────────────────────────┘
 ```
 
 ### CSS combination
@@ -295,13 +290,13 @@ t.Column(2).Style("flex: 3")
 ```
 
 ```
-┌────────────────────┬──────────┬──────────────────────────┐
-│ Check              │  Status  │ Message                  │
-├────────────────────┼──────────┼──────────────────────────┤
-│ OSPS-BR-05         │   PASS   │ all criteria satisfied   │
-├────────────────────┼──────────┼──────────────────────────┤
-│ OSPS-DO-02         │   FAIL   │ needs attention soon     │
-└────────────────────┴──────────┴──────────────────────────┘
+┌────────────────┬──────────┬──────────────────────────────┐
+│ Check          │  Status  │ Message                      │
+├────────────────┼──────────┼──────────────────────────────┤
+│ OSPS-BR-05     │   PASS   │ all criteria satisfied       │
+├────────────────┼──────────┼──────────────────────────────┤
+│ OSPS-DO-02     │   FAIL   │ needs attention soon         │
+└────────────────┴──────────┴──────────────────────────────┘
 ```
 
 ## Interactions worth knowing
@@ -313,10 +308,11 @@ actively want content clipped to a cap; the wrapper will trim with
 an ellipsis.
 
 **`SetWeight(0)` anchors the column.** A zero weight opts the
-column out of the leftover-distribution pass. Combined with the
-default content minimum, that effectively pins the column at the
-width its content demands — useful for ID columns that you want as
-narrow as possible while letting the message column absorb slack.
+column out of both distribution passes. Combined with the
+default content minimum (the longest word of a wrapping column), that
+effectively pins the column at the narrowest width its content
+allows — useful for ID columns that you want as narrow as possible
+while letting the message column absorb slack.
 
 **Caps can shrink the whole table.** If every column's `SetMax`
 leaves the solver unable to consume the full target width, the

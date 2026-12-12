@@ -32,40 +32,37 @@ compare the glyphs at a glance.
 ### `SingleLine()` — `border-style: single` (default)
 
 ```
-┌───────────────┬──────────┬───────────┐
-│ Check         │ Status   │ Message   │
-├───────────────┼──────────┼───────────┤
-│ OSPS-BR-05    │   PASS   │ all good  │
-├───────────────┼──────────┼───────────┤
-│ OSPS-DO-02    │   FAIL   │ review    │
-│               │          │ deps      │
-└───────────────┴──────────┴───────────┘
+┌─────────────┬─────────┬──────────────┐
+│ Check       │ Status  │ Message      │
+├─────────────┼─────────┼──────────────┤
+│ OSPS-BR-05  │  PASS   │ all good     │
+├─────────────┼─────────┼──────────────┤
+│ OSPS-DO-02  │  FAIL   │ review deps  │
+└─────────────┴─────────┴──────────────┘
 ```
 
 ### `DoubleLine()` — `border-style: double`
 
 ```
-╔═══════════════╦══════════╦═══════════╗
-║ Check         ║ Status   ║ Message   ║
-╠═══════════════╬══════════╬═══════════╣
-║ OSPS-BR-05    ║   PASS   ║ all good  ║
-╠═══════════════╬══════════╬═══════════╣
-║ OSPS-DO-02    ║   FAIL   ║ review    ║
-║               ║          ║ deps      ║
-╚═══════════════╩══════════╩═══════════╝
+╔═════════════╦═════════╦══════════════╗
+║ Check       ║ Status  ║ Message      ║
+╠═════════════╬═════════╬══════════════╣
+║ OSPS-BR-05  ║  PASS   ║ all good     ║
+╠═════════════╬═════════╬══════════════╣
+║ OSPS-DO-02  ║  FAIL   ║ review deps  ║
+╚═════════════╩═════════╩══════════════╝
 ```
 
 ### `HeavyLine()` — `border-style: heavy`
 
 ```
-┏━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━┓
-┃ Check         ┃ Status   ┃ Message   ┃
-┣━━━━━━━━━━━━━━━╋━━━━━━━━━━╋━━━━━━━━━━━┫
-┃ OSPS-BR-05    ┃   PASS   ┃ all good  ┃
-┣━━━━━━━━━━━━━━━╋━━━━━━━━━━╋━━━━━━━━━━━┫
-┃ OSPS-DO-02    ┃   FAIL   ┃ review    ┃
-┃               ┃          ┃ deps      ┃
-┗━━━━━━━━━━━━━━━┻━━━━━━━━━━┻━━━━━━━━━━━┛
+┏━━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━━━━━━┓
+┃ Check       ┃ Status  ┃ Message      ┃
+┣━━━━━━━━━━━━━╋━━━━━━━━━╋━━━━━━━━━━━━━━┫
+┃ OSPS-BR-05  ┃  PASS   ┃ all good     ┃
+┣━━━━━━━━━━━━━╋━━━━━━━━━╋━━━━━━━━━━━━━━┫
+┃ OSPS-DO-02  ┃  FAIL   ┃ review deps  ┃
+┗━━━━━━━━━━━━━┻━━━━━━━━━┻━━━━━━━━━━━━━━┛
 ```
 
 ### `RoundedLine()` — `border-style: rounded`
@@ -75,14 +72,13 @@ no rounded T-joins or cross, so the interior uses the same glyphs as
 `SingleLine`.
 
 ```
-╭───────────────┬──────────┬───────────╮
-│ Check         │ Status   │ Message   │
-├───────────────┼──────────┼───────────┤
-│ OSPS-BR-05    │   PASS   │ all good  │
-├───────────────┼──────────┼───────────┤
-│ OSPS-DO-02    │   FAIL   │ review    │
-│               │          │ deps      │
-╰───────────────┴──────────┴───────────╯
+╭─────────────┬─────────┬──────────────╮
+│ Check       │ Status  │ Message      │
+├─────────────┼─────────┼──────────────┤
+│ OSPS-BR-05  │  PASS   │ all good     │
+├─────────────┼─────────┼──────────────┤
+│ OSPS-DO-02  │  FAIL   │ review deps  │
+╰─────────────┴─────────┴──────────────╯
 ```
 
 ### `ASCIILine()` — `border-style: ascii`
@@ -92,14 +88,13 @@ environment that cannot display Unicode box-drawing characters. All
 corners, T-joins, and crosses render as `+`.
 
 ```
-+---------------+----------+-----------+
-| Check         | Status   | Message   |
-+---------------+----------+-----------+
-| OSPS-BR-05    |   PASS   | all good  |
-+---------------+----------+-----------+
-| OSPS-DO-02    |   FAIL   | review    |
-|               |          | deps      |
-+---------------+----------+-----------+
++-------------+---------+--------------+
+| Check       | Status  | Message      |
++-------------+---------+--------------+
+| OSPS-BR-05  |  PASS   | all good     |
++-------------+---------+--------------+
+| OSPS-DO-02  |  FAIL   | review deps  |
++-------------+---------+--------------+
 ```
 
 ### `NoBorder()` — `border-style: hidden`
@@ -110,13 +105,12 @@ drawn. Combine with `WithTablePadding(termtable.Padding{})` to
 collapse padding too.
 
 ```
-                                        
-  Check           Status     Message    
-                                        
-  OSPS-BR-05        PASS     all good   
-                                        
-  OSPS-DO-02        FAIL     review     
-                             deps       
+
+  Check         Status    Message
+
+  OSPS-BR-05     PASS     all good
+
+  OSPS-DO-02     FAIL     review deps
 ```
 
 ## Colouring borders

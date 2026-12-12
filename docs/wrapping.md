@@ -36,7 +36,7 @@ accepted too, and the value synonyms `left`/`head` for `start`,
 ## Samples
 
 All samples share the same content: a two-column table where the
-"Description" row has text that would wrap to five lines at this
+"Description" row has text that wraps to three lines at this
 width.
 
 ### Default — multi-line wrap
@@ -44,15 +44,13 @@ width.
 Equivalent to `white-space: normal`.
 
 ```
-┌────────────────┬─────────────────────┐
-│ Name           │ Description         │
-├────────────────┼─────────────────────┤
-│ widget         │ a long description  │
-│                │ that would          │
-│                │ otherwise wrap      │
-│                │ across multiple     │
-│                │ lines               │
-└────────────────┴─────────────────────┘
+┌────────┬─────────────────────────────┐
+│ Name   │ Description                 │
+├────────┼─────────────────────────────┤
+│ widget │ a long description that     │
+│        │ would otherwise wrap        │
+│        │ across multiple lines       │
+└────────┴─────────────────────────────┘
 ```
 
 ### `WithSingleLine()` — one line with ellipsis
@@ -67,11 +65,11 @@ r.AddCell(termtable.WithContent(desc),
 ```
 
 ```
-┌────────────────┬─────────────────────┐
-│ Name           │ Description         │
-├────────────────┼─────────────────────┤
-│ widget         │ a long description… │
-└────────────────┴─────────────────────┘
+┌────────┬─────────────────────────────┐
+│ Name   │ Description                 │
+├────────┼─────────────────────────────┤
+│ widget │ a long description that wo… │
+└────────┴─────────────────────────────┘
 ```
 
 ### `text-overflow: clip` — hard-cut, no ellipsis
@@ -82,11 +80,11 @@ r.AddCell(termtable.WithContent(desc),
 ```
 
 ```
-┌────────────────┬─────────────────────┐
-│ Name           │ Description         │
-├────────────────┼─────────────────────┤
-│ widget         │ a long description  │
-└────────────────┴─────────────────────┘
+┌────────┬─────────────────────────────┐
+│ Name   │ Description                 │
+├────────┼─────────────────────────────┤
+│ widget │ a long description that wou │
+└────────┴─────────────────────────────┘
 ```
 
 ### `line-clamp: N` — cap wrapped lines
@@ -100,12 +98,12 @@ r.AddCell(termtable.WithContent(desc),
 ```
 
 ```
-┌────────────────┬─────────────────────┐
-│ Name           │ Description         │
-├────────────────┼─────────────────────┤
-│ widget         │ a long description  │
-│                │ that would…         │
-└────────────────┴─────────────────────┘
+┌────────┬─────────────────────────────┐
+│ Name   │ Description                 │
+├────────┼─────────────────────────────┤
+│ widget │ a long description that     │
+│        │ would otherwise wrap…       │
+└────────┴─────────────────────────────┘
 ```
 
 ### Trim position for URL-like content
@@ -167,11 +165,11 @@ t.Column(1).Style("white-space: nowrap")
 ```
 
 ```
-┌────────────────┬─────────────────────┐
-│ Name           │ Description         │
-├────────────────┼─────────────────────┤
-│ widget         │ a long description… │
-└────────────────┴─────────────────────┘
+┌────────┬─────────────────────────────┐
+│ Name   │ Description                 │
+├────────┼─────────────────────────────┤
+│ widget │ a long description that wo… │
+└────────┴─────────────────────────────┘
 ```
 
 A specific cell can still opt back into wrapping with

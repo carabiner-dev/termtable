@@ -16,7 +16,7 @@ func shortLongTable(t *testing.T, opts ...CellOption) string {
 	tbl := NewTable(WithTargetWidth(40))
 	r := tbl.AddRow()
 	r.AddCell(append([]CellOption{WithContent("short")}, opts...)...)
-	r.AddCell(WithContent("this is a much longer message that must wrap"))
+	r.AddCell(WithContent("this is a much longer message that must wrap across three whole lines"))
 	return tbl.String()
 }
 
@@ -73,7 +73,7 @@ func TestVAlignCSSEquivalent(t *testing.T) {
 		WithContent("short"),
 		WithCellStyle("vertical-align: bottom"),
 	)
-	r.AddCell(WithContent("this is a much longer message that must wrap"))
+	r.AddCell(WithContent("this is a much longer message that must wrap across three whole lines"))
 
 	out := tbl.String()
 	lines := strings.Split(strings.TrimRight(out, "\n"), "\n")
@@ -88,7 +88,7 @@ func TestColumnVAlignCascadesToCells(t *testing.T) {
 
 	r := tbl.AddRow()
 	r.AddCell(WithContent("short")) // inherits column
-	r.AddCell(WithContent("this is a much longer message that must wrap"))
+	r.AddCell(WithContent("this is a much longer message that must wrap across three whole lines"))
 
 	out := tbl.String()
 	lines := strings.Split(strings.TrimRight(out, "\n"), "\n")
@@ -103,7 +103,7 @@ func TestCellVAlignOverridesColumn(t *testing.T) {
 
 	r := tbl.AddRow()
 	r.AddCell(WithContent("short"), WithVAlign(VAlignBottom))
-	r.AddCell(WithContent("this is a much longer message that must wrap"))
+	r.AddCell(WithContent("this is a much longer message that must wrap across three whole lines"))
 
 	out := tbl.String()
 	lines := strings.Split(strings.TrimRight(out, "\n"), "\n")
