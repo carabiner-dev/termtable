@@ -680,3 +680,80 @@ func TestMultiHeaderFooterOrdering(t *testing.T) {
 		}
 	}
 }
+
+// noScreenTable builds a two-column table whose content needs more
+// than 80 columns, with no terminal attached and no COLUMNS.
+func noScreenTable(t *testing.T, opts ...TableOption) *Table {
+	t.Helper()
+	t.Setenv("COLUMNS", "")
+	withFakeTTY(t, 0, false)
+
+	tbl := NewTable(opts...)
+	r := tbl.AddRow()
+	r.AddCell(WithContent("id"))
+	r.AddCell(WithContent(strings.Repeat("x", 120)))
+	return tbl
+}
+
+func renderedWidth(t *testing.T, tbl *Table) int {
+	t.Helper()
+	return DisplayWidth(strings.SplitN(tbl.String(), "\n", 2)[0])
+}
+
+// With no screen there is nothing to fit the table into: output sent
+// to a pipe or a file is as wide as its content.
+func TestNoScreenTableTakesContentWidth(t *testing.T) {
+	// 2 + 120 of content, 7 of borders and padding.
+	if got := renderedWidth(t, noScreenTable(t)); got != 129 {
+		t.Errorf("width = %d, want 129", got)
+	}
+}
+
+// A percentage ceiling is a share of the screen, so it does not hold
+// without one, alone or on top of a pinned width.
+func TestNoScreenPercentMaxDoesNotApply(t *testing.T) {
+	if got := renderedWidth(t, noScreenTable(t, WithMaxWidthPercent(100))); got != 129 {
+		t.Errorf("width = %d, want 129", got)
+	}
+	if got := renderedWidth(t, noScreenTable(t, WithTargetWidth(100), WithMaxWidthPercent(100))); got != 100 {
+		t.Errorf("pinned width = %d, want 100", got)
+	}
+}
+
+// An absolute ceiling holds whatever the screen.
+func TestNoScreenAbsoluteMaxApplies(t *testing.T) {
+	if got := renderedWidth(t, noScreenTable(t, WithMaxWidth(90))); got != 90 {
+		t.Errorf("width = %d, want 90", got)
+	}
+}
+
+// The default floor is unchanged: a small table is still 80 wide, and
+// so is the width reported before anything is measured.
+func TestNoScreenDefaultFloor(t *testing.T) {
+	t.Setenv("COLUMNS", "")
+	withFakeTTY(t, 0, false)
+
+	tbl := NewTable()
+	r := tbl.AddRow()
+	r.AddCell(WithContent("a"))
+	r.AddCell(WithContent("b"))
+	if got := renderedWidth(t, tbl); got != defaultTargetWidth {
+		t.Errorf("width = %d, want %d", got, defaultTargetWidth)
+	}
+	if got := NewTable().ResolvedTargetWidth(); got != defaultTargetWidth {
+		t.Errorf("resolved = %d, want %d", got, defaultTargetWidth)
+	}
+}
+
+// COLUMNS is a screen: the percentage ceiling holds against it.
+func TestColumnsIsAScreenForPercentMax(t *testing.T) {
+	t.Setenv("COLUMNS", "100")
+	withFakeTTY(t, 0, false)
+
+	tbl := NewTable(WithMaxWidthPercent(50))
+	r := tbl.AddRow()
+	r.AddCell(WithContent(strings.Repeat("word ", 40)))
+	if got := renderedWidth(t, tbl); got != 50 {
+		t.Errorf("width = %d, want 50", got)
+	}
+}
