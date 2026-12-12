@@ -27,6 +27,8 @@ documentation see [../docs/](../docs/).
 | [warnings.md](warnings.md) | Inspecting non-fatal render events |
 
 All snippets assume `import "github.com/carabiner-dev/termtable"`.
+A snippet directly followed by its output is built and run by the
+tests (`TestDocSamples`), which fail when the two differ.
 Rendered output is shown with colours stripped (as if
 `color.NoColor` were true) so the plain glyphs are visible in the
 page. On a real terminal the styled examples also emit ANSI colour

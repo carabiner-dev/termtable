@@ -117,7 +117,10 @@ go test -race ./...
 golangci-lint run
 ```
 
-Both should be clean. Stable snapshots of the rendered tables are
+Both should be clean. The samples in this README and under
+`examples/` are built and run by the tests, which compare what they
+print with the output shown under them: update the page when a change
+alters it. Stable snapshots of the rendered tables are
 locked via `testdata/golden/` — regenerate with
 `TERMTABLE_UPDATE_GOLDEN=1 go test ./...` if your change
 intentionally alters the baseline.

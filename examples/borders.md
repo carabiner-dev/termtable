@@ -65,11 +65,11 @@ Unicode box-drawing support:
 preserved grid alignment:
 
 ```
-                              
-  Col A          Col B        
-                              
-  one            two          
-                              
+
+  Col A          Col B
+
+  one            two
+
 ```
 
 Related docs: [../docs/borders.md](../docs/borders.md) for every
