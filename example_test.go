@@ -5,7 +5,6 @@ package termtable_test
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/fatih/color"
 
@@ -146,11 +145,7 @@ func Example_listing() {
 	// A path is told apart by both of its ends.
 	t.Column(3).Style("text-overflow-position: middle")
 
-	// Lines are padded to the width of the table; the padding is
-	// dropped here to keep the expected output free of trailing spaces.
-	for line := range strings.SplitSeq(t.String(), "\n") {
-		fmt.Println(strings.TrimRight(line, " "))
-	}
+	fmt.Print(t.String())
 	// Output:
 	//   KIND     ID                NAME              PATH
 	//  ──────────────────────────────────────────────────────────────

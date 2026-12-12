@@ -94,7 +94,7 @@ func TestNoBorderRendersOnlySpacesForBorderGlyphs(t *testing.T) {
 	out := renderBasic(t, NoBorder())
 	// Output lines: top border, content, sep, content, bottom. Border
 	// lines must consist entirely of spaces.
-	lines := strings.Split(strings.TrimRight(out, "\n"), "\n")
+	lines := strings.Split(strings.TrimSuffix(out, "\n"), "\n")
 	if len(lines) != 5 {
 		t.Fatalf("lines = %d, want 5:\n%s", len(lines), out)
 	}
