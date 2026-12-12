@@ -288,13 +288,14 @@ pinned, it pins the table to that width, as `WithTargetWidth` would.
 Explicit bounds still apply; the default ones do not.
 
 **No screen** — writing to a pipe or a file, and usually under
-`go test`, there is no terminal to clamp to. That does not make the
-table as wide as its content: percentages and the default bounds
-then resolve against `COLUMNS`, or against 80 columns when it is not
-set. With no options the table is exactly 80 wide whatever it holds
-(the 90 % maximum is 72, the minimum is 80, and the minimum wins).
-Only an absolute width (`WithTargetWidth(n)`, `WithMaxWidth(n)`) or a
-percentage above 100 goes past 80.
+`go test`, there is no terminal to clamp to; when `COLUMNS` is not
+set either, there is no screen at all. A percentage maximum is a
+share of the screen, so it then does not apply, the default 90 %
+included: the table is as wide as its content needs, and nothing is
+wrapped or cut to fit a screen nobody is looking at. The 80-column
+minimum still holds, and so does an absolute `WithMaxWidth(n)`, which
+is the way to keep piped output wrapped. Target and minimum
+percentages are taken of 80 columns.
 
 **Indent** — `WithIndent(n)` / `margin-left: n` renders `n` spaces
 in front of every line and reserves them from the screen first:
@@ -320,12 +321,14 @@ see.
 | `WithMaxWidth(50)`, long content                  | `50`          |
 | `WithTableStyle("width: 80%")`, 100 TTY           | `80`          |
 | `WithTableStyle("min-width: 60; max-width: 50%")` | clamped into `[60, 0.5 × screen]` |
-| No options, no terminal, no `COLUMNS`, any content | `80`          |
-| `WithMaxWidthPercent(100)`, no terminal, long content | `80` (100 % of 80) |
+| No options, no terminal, no `COLUMNS`, short content | `80` (min)  |
+| No options, no terminal, no `COLUMNS`, long content | natural     |
+| `WithMaxWidthPercent(100)`, no terminal, long content | natural (no screen to take a share of) |
 | `WithMaxWidth(200)`, no terminal, long content    | `200`         |
 | `WithMinWidth(1)`, no terminal, short content     | natural       |
 | `WithTargetWidth(200)`, no terminal               | `200`         |
-| `WithTargetWidth(120) + WithMaxWidthPercent(100)`, no terminal | `80` (explicit max applies) |
+| `WithTargetWidth(120) + WithMaxWidthPercent(100)`, no terminal | `120`       |
+| `WithTargetWidth(120) + WithMaxWidth(90)`, no terminal | `90`        |
 | `COLUMNS=120`, no terminal, any content           | `120`         |
 | `WithIndent(2) + WithMaxWidthPercent(100)`, 120-col terminal, long content | `118` (+2 margin = 120) |
 | `WithIndent(4)`, 80-col terminal                  | `76` (floor capped to `80 − 4`) |
@@ -354,10 +357,10 @@ tbl := termtable.NewTable(termtable.WithTargetWidth(60))
 ```
 
 A function that builds a table for the terminal usually sets
-`WithMaxWidthPercent(100)`; that bound also applies to a pinned
-width, so the same function cannot be pinned wider than the screen
-by adding `WithTargetWidth`. Give it a width parameter and choose
-the options from it:
+`WithMaxWidthPercent(100)`. Where there is a screen (a terminal, or
+`COLUMNS`), that bound also applies to a pinned width, so the pin
+cannot be wider than the screen the test happens to run on. Give the
+function a width parameter and choose the options from it:
 
 ```go
 opts := []termtable.TableOption{termtable.WithMaxWidthPercent(100)}

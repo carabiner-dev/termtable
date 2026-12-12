@@ -37,12 +37,12 @@ func WithTableID(id string) TableOption {
 // is clamped to the attached terminal's width so output never
 // overflows the screen. Without a terminal (a pipe, a file, a test)
 // nothing clamps w, which makes this the option to render at a known
-// width; the default rule then works on an 80-column screen.
+// width.
 //
 // A bound set explicitly (WithMinWidth, WithMaxWidth or their percent
-// forms) still applies to w: WithTargetWidth(120) with
-// WithMaxWidthPercent(100) renders 80 wide when no terminal is
-// attached. The default bounds do not.
+// forms) still applies to w; the default bounds do not. A percentage
+// maximum is a share of the screen and does not apply when there is
+// none.
 //
 // Mutually exclusive with WithTargetWidthPercent — last setter wins.
 func WithTargetWidth(w int) TableOption {
@@ -123,8 +123,10 @@ func WithMaxWidth(n int) TableOption {
 //
 // WithMaxWidthPercent(100) lets a table use the whole terminal instead
 // of the default 90%. When no terminal is attached the percentage is
-// of COLUMNS or of 80 columns: it does not lift the ceiling of a table
-// written to a pipe. Use WithMaxWidth for that.
+// of COLUMNS; when that is not set either there is no screen, and the
+// ceiling does not apply: a table written to a pipe or a file is as
+// wide as its content. Use WithMaxWidth for a ceiling that always
+// holds.
 func WithMaxWidthPercent(p int) TableOption {
 	return func(t *Table) {
 		if p <= 0 {

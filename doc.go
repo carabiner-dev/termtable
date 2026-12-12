@@ -43,11 +43,12 @@
 //
 // Percentages are of the screen. Whatever resolves is cut to the width
 // of an attached terminal, so a table never overflows it. Writing to a
-// pipe or a file has no terminal to cut to, but the screen is then 80
-// columns: with the defaults the table is 80 wide, and only an absolute
-// width (WithTargetWidth, WithMaxWidth) or a percentage above 100 makes
-// it wider. Tests that compare rendered output should pin the width
-// with WithTargetWidth. A WithIndent margin is reserved from the screen
+// pipe or a file with COLUMNS unset there is no screen to fit: a
+// percentage maximum, the default one included, does not apply, and the
+// table is as wide as its content needs (at least 80). Cells that wrap
+// on a terminal are then single lines; WithMaxWidth sets a ceiling that
+// holds everywhere. Tests that compare rendered output should pin the
+// width with WithTargetWidth. A WithIndent margin is reserved from the screen
 // before any of this applies and is emitted in front of every line.
 //
 // # Listings

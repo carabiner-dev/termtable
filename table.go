@@ -348,7 +348,7 @@ func (t *Table) ResolvedTargetWidth() int {
 func (t *Table) resolveTargetWidth(natural int) int {
 	tty, ttyOK := t.screenWidth()
 	minW := t.resolveMinWidth(tty, ttyOK)
-	maxW := t.resolveMaxWidth(tty, ttyOK)
+	maxW, hasMax := t.resolveMaxWidth(tty, ttyOK)
 
 	// Pick the baseline: explicit width > COLUMNS > content-natural >
 	// max-width (last is used when we have no measurement).
@@ -368,10 +368,15 @@ func (t *Table) resolveTargetWidth(natural int) int {
 		}
 	}
 	if !hasExplicit {
-		if natural > 0 {
+		switch {
+		case natural > 0:
 			target = natural
-		} else {
+		case hasMax:
 			target = maxW
+		default:
+			// No measurement and no ceiling: the width of the
+			// screen assumed when there is none.
+			target = defaultTargetWidth
 		}
 	}
 
@@ -380,7 +385,7 @@ func (t *Table) resolveTargetWidth(natural int) int {
 	// default clamp silently override an explicit target. When the
 	// width is implicit, the defaults are always in effect.
 	minApplies := !hasExplicit || t.opts.minWidthSet || t.opts.minWidthPercentSet
-	maxApplies := !hasExplicit || t.opts.maxWidthSet || t.opts.maxWidthPercentSet
+	maxApplies := hasMax && (!hasExplicit || t.opts.maxWidthSet || t.opts.maxWidthPercentSet)
 	if maxApplies && target > maxW {
 		target = maxW
 	}
@@ -407,15 +412,25 @@ func (t *Table) resolveMinWidth(tty int, ttyOK bool) int {
 }
 
 // resolveMaxWidth returns the configured ceiling, falling back to
-// defaultFillPercent (90 %) of the attached screen when none is set.
-func (t *Table) resolveMaxWidth(tty int, ttyOK bool) int {
-	switch {
-	case t.opts.maxWidthSet && t.opts.maxWidth > 0:
-		return t.opts.maxWidth
-	case t.opts.maxWidthPercentSet && t.opts.maxWidthPercent > 0:
-		return t.percentOfScreen(t.opts.maxWidthPercent, tty, ttyOK)
+// defaultFillPercent (90 %) of the screen when none is set. ok is false
+// when there is no ceiling: a percentage, the default included, is a
+// share of the screen, and with no screen (no terminal attached and no
+// COLUMNS) there is nothing to keep the table inside of. Output sent to
+// a pipe or a file is then as wide as its content, not cut to fit a
+// screen nobody is looking at. An absolute ceiling always holds.
+func (t *Table) resolveMaxWidth(tty int, ttyOK bool) (width int, ok bool) {
+	if t.opts.maxWidthSet && t.opts.maxWidth > 0 {
+		return t.opts.maxWidth, true
 	}
-	return t.percentOfScreen(defaultFillPercent, tty, ttyOK)
+	if !ttyOK {
+		if _, hasColumns := columnsEnv(t.opts.indent); !hasColumns {
+			return 0, false
+		}
+	}
+	if t.opts.maxWidthPercentSet && t.opts.maxWidthPercent > 0 {
+		return t.percentOfScreen(t.opts.maxWidthPercent, tty, ttyOK), true
+	}
+	return t.percentOfScreen(defaultFillPercent, tty, ttyOK), true
 }
 
 // percentOfScreen returns p% of the screen width, using the detected

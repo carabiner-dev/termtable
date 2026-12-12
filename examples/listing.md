@@ -76,12 +76,11 @@ and on one of 64:
   See [columns](../docs/columns.md#sizing-columns-by-their-content).
 - **`DisplayWidth`, not `len`.** It counts terminal cells: wide
   characters count two, ANSI escapes none.
-- **Written to a pipe or a file the table is 80 columns wide**,
-  shortened cells included: with no terminal, `100%` is of `COLUMNS`
-  or of 80. A tool whose output is parsed should offer another format
-  for that; to render wider, set `WithMaxWidth(n)` or
-  `WithTargetWidth(n)`.
+- **Written to a pipe or a file nothing is shortened.** With no
+  terminal and no `COLUMNS` there is no screen for `100%` to be a
+  share of, so the table is as wide as its content: `grep` and `less`
+  see whole cells.
 - **In tests, pin the width** with `WithTargetWidth(n)` *instead of*
-  `WithMaxWidthPercent(100)`: an explicit maximum also bounds a pinned
-  width. See
+  `WithMaxWidthPercent(100)`: where the test runs with a screen, the
+  maximum also bounds a pinned width. See
   [the guide](../docs/guide.md#rendering-at-a-known-width-in-tests).
