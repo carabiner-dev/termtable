@@ -73,7 +73,10 @@ Output:
 
 Feature-by-feature runnable snippets live in
 [examples/](examples/). Start with
-[examples/basic.md](examples/basic.md) and browse from there.
+[examples/basic.md](examples/basic.md) and browse from there. For the
+output of a command line tool (a borderless listing that fits the
+terminal and shortens long cells) go straight to
+[examples/listing.md](examples/listing.md).
 
 ## Docs
 

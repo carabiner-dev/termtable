@@ -11,6 +11,7 @@ documentation see [../docs/](../docs/).
 | Example | Feature |
 |:---|:---|
 | [basic.md](basic.md) | Minimal table — header + body |
+| [listing.md](listing.md) | A borderless listing that fits the terminal, long cells shortened |
 | [sections.md](sections.md) | Multi-header + body + footer with a colspan banner |
 | [spans.md](spans.md) | Column- and row-spanning cells |
 | [alignment.md](alignment.md) | Horizontal and vertical alignment, column cascade |

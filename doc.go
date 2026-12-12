@@ -4,7 +4,7 @@
 // Package termtable provides a DOM-like model for composing and rendering
 // text tables on a terminal. It handles Unicode width (including emoji and
 // CJK), ANSI escape sequences, word-wrapping, trimming, and column/row
-// spanning with single-line Unicode box-drawing borders.
+// spanning with configurable Unicode box-drawing borders.
 //
 // A table is composed of headers, body rows, and footers. Each row contains
 // cells. Cells can span multiple columns (ColSpan) and multiple rows within
@@ -24,18 +24,39 @@
 // Rendering proceeds in three passes: measurement, layout, and paint.
 // The table is fully buffered; there is no streaming output.
 //
-// Known limitations (Phase 1–3):
+// Cells, rows, columns and the table are styled (colour, bold, borders,
+// wrapping) through options or CSS declarations, cascading table →
+// column → row → cell.
+//
+// # Width
+//
+// The screen is the terminal attached to stdout or stderr; when there
+// is none it is the COLUMNS environment variable, and when that is not
+// set either, 80 columns. The width of the table resolves in this order:
+//
+//   - WithTargetWidth or WithTargetWidthPercent pin it.
+//   - COLUMNS, when set, pins it as well.
+//   - Otherwise it is the width the content needs, kept between a
+//     minimum of 80 and a maximum of 90% of the screen. WithMinWidth and
+//     WithMaxWidth (and their percent forms) replace those defaults, and
+//     also bound a pinned width.
+//
+// Percentages are of the screen. Whatever resolves is cut to the width
+// of an attached terminal, so a table never overflows it. Writing to a
+// pipe or a file has no terminal to cut to, but the screen is then 80
+// columns: with the defaults the table is 80 wide, and only an absolute
+// width (WithTargetWidth, WithMaxWidth) or a percentage above 100 makes
+// it wider. Tests that compare rendered output should pin the width
+// with WithTargetWidth. A WithIndent margin is reserved from the screen
+// before any of this applies and is emitted in front of every line.
+//
+// # Listings
+//
+// For the usual command line listing (a line per row, fitted to the
+// screen, long cells shortened) see Example_listing and
+// examples/listing.md.
+//
+// Known limitations:
 //
 //   - Right-to-left / bidirectional text is not supported.
-//   - Styling (colors, bold, alternate border styles) is reserved for a later
-//     phase; option hooks exist but have no effect yet.
-//   - Terminal width resolves in this order: WithTargetWidth,
-//     WithTargetWidthPercent (as a fraction of the detected terminal
-//     width, COLUMNS, or 80), the COLUMNS environment variable, then
-//     the default rule — fill 90% of the attached screen with 80 as
-//     the floor. The resolved value is clamped to the attached
-//     terminal's width when one is detected, so output never exceeds
-//     the physical screen; writing to a pipe leaves the value uncapped.
-//     A WithIndent margin is reserved from the screen before any of
-//     this applies and is emitted in front of every rendered line.
 package termtable

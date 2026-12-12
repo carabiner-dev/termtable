@@ -32,11 +32,17 @@ func WithTableID(id string) TableOption {
 
 // WithTargetWidth pins the layout target width to w terminal columns.
 // When unset, the table reads the COLUMNS environment variable, then
-// falls back to the default rule — fill 90% of the attached screen
-// with 80 as the floor. In every case the resolved value is clamped
-// to the attached terminal's width so output never overflows the
-// screen; pipes and other non-interactive sinks leave the value
-// uncapped.
+// falls back to the default rule — the width the content needs, kept
+// between 80 and 90% of the screen. In every case the resolved value
+// is clamped to the attached terminal's width so output never
+// overflows the screen. Without a terminal (a pipe, a file, a test)
+// nothing clamps w, which makes this the option to render at a known
+// width; the default rule then works on an 80-column screen.
+//
+// A bound set explicitly (WithMinWidth, WithMaxWidth or their percent
+// forms) still applies to w: WithTargetWidth(120) with
+// WithMaxWidthPercent(100) renders 80 wide when no terminal is
+// attached. The default bounds do not.
 //
 // Mutually exclusive with WithTargetWidthPercent — last setter wins.
 func WithTargetWidth(w int) TableOption {
@@ -54,8 +60,8 @@ func WithTargetWidth(w int) TableOption {
 //
 // The resulting width is always clamped to the attached terminal so
 // output never overflows the screen — percentages above 100 therefore
-// behave the same as 100 on a TTY, but can produce genuinely wider
-// tables when writing to a pipe.
+// behave the same as 100 on a TTY. Writing to a pipe they are taken
+// of COLUMNS or of 80 columns, and nothing clamps the result.
 //
 // Mutually exclusive with WithTargetWidth — last setter wins.
 func WithTargetWidthPercent(p int) TableOption {
@@ -114,6 +120,11 @@ func WithMaxWidth(n int) TableOption {
 
 // WithMaxWidthPercent sets the max-width ceiling as a percentage of
 // the attached screen width. Mutually exclusive with WithMaxWidth.
+//
+// WithMaxWidthPercent(100) lets a table use the whole terminal instead
+// of the default 90%. When no terminal is attached the percentage is
+// of COLUMNS or of 80 columns: it does not lift the ceiling of a table
+// written to a pipe. Use WithMaxWidth for that.
 func WithMaxWidthPercent(p int) TableOption {
 	return func(t *Table) {
 		if p <= 0 {

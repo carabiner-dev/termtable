@@ -40,6 +40,41 @@ The upshot:
   leftover budget. Default is `1.0`; `0` opts the column out of the
   leftover entirely.
 
+## Sizing columns by their content
+
+Two things about the solver surprise when cells are single lines
+(`white-space: nowrap`):
+
+- **The content minimum of a single-line column is one cell wide**,
+  enough for the ellipsis. Nothing stops the solver from shrinking a
+  column of short identifiers to `…` when the table is tight.
+- **Leftover width is shared by weight, not by need.** With the
+  default weight of `1.0` a column holding `set` and one holding a
+  sentence get the same share: the first is padded, the second cut.
+
+Both are solved by telling the solver what each column holds. Measure
+with `DisplayWidth`, which counts terminal cells and ignores ANSI
+escapes, then floor the columns that must stay whole and weight the
+others by their widest content:
+
+```go
+widest := make([]int, len(titles))
+for _, row := range rows {
+    for i, content := range row {
+        widest[i] = max(widest[i], termtable.DisplayWidth(content))
+    }
+}
+
+t.Column(0).SetMin(widest[0]).SetWeight(0) // never shortened, takes no leftover
+t.Column(1).SetMin(widest[1]).SetWeight(0)
+t.Column(2).SetWeight(float64(widest[2]))  // share the rest by need
+t.Column(3).SetWeight(float64(widest[3]))
+```
+
+`SetMax(widest[i])` on a flex column also keeps it from growing past
+its content; the width it refuses is not handed on, so the table
+renders narrower than its target.
+
 ## Methods and CSS equivalents
 
 | Method                | CSS equivalent          | Effect                                               |
