@@ -281,8 +281,21 @@ clamps it into `[min-width, max-width]`.
 
 **Screen cap** — whatever value the resolver produces is clamped
 to the attached terminal's width (stdout or stderr, via
-`golang.org/x/term`). Pipes and other non-interactive sinks leave
-the value uncapped.
+`golang.org/x/term`): piping stdout while stderr is still a terminal
+keeps the terminal's width.
+
+**`COLUMNS`** — when the environment variable is set and no width is
+pinned, it pins the table to that width, as `WithTargetWidth` would.
+Explicit bounds still apply; the default ones do not.
+
+**No screen** — writing to a pipe or a file, and usually under
+`go test`, there is no terminal to clamp to. That does not make the
+table as wide as its content: percentages and the default bounds
+then resolve against `COLUMNS`, or against 80 columns when it is not
+set. With no options the table is exactly 80 wide whatever it holds
+(the 90 % maximum is 72, the minimum is 80, and the minimum wins).
+Only an absolute width (`WithTargetWidth(n)`, `WithMaxWidth(n)`) or a
+percentage above 100 goes past 80.
 
 **Indent** — `WithIndent(n)` / `margin-left: n` renders `n` spaces
 in front of every line and reserves them from the screen first:
@@ -308,6 +321,13 @@ see.
 | `WithMaxWidth(50)`, long content                  | `50`          |
 | `WithTableStyle("width: 80%")`, 100 TTY           | `80`          |
 | `WithTableStyle("min-width: 60; max-width: 50%")` | clamped into `[60, 0.5 × screen]` |
+| No options, no terminal, no `COLUMNS`, any content | `80`          |
+| `WithMaxWidthPercent(100)`, no terminal, long content | `80` (100 % of 80) |
+| `WithMaxWidth(200)`, no terminal, long content    | `200`         |
+| `WithMinWidth(1)`, no terminal, short content     | natural       |
+| `WithTargetWidth(200)`, no terminal               | `200`         |
+| `WithTargetWidth(120) + WithMaxWidthPercent(100)`, no terminal | `80` (explicit max applies) |
+| `COLUMNS=120`, no terminal, any content           | `120`         |
 | `WithIndent(2) + WithMaxWidthPercent(100)`, 120-col terminal, long content | `118` (+2 margin = 120) |
 | `WithIndent(4)`, 80-col terminal                  | `76` (floor capped to `80 − 4`) |
 
@@ -323,6 +343,52 @@ termtable.WithTableStyle("width: 80%")   // last; overrides prior width
 `WithTargetWidth` and `WithTargetWidthPercent` (and the `width:`
 declaration) are mutually exclusive — whichever is set last wins.
 The same holds for the min/max pairs.
+
+### Rendering at a known width in tests
+
+Output depends on the screen, and a test may run with a terminal
+attached, with `COLUMNS` set, or with neither. To assert on rendered
+output, pin the width:
+
+```go
+tbl := termtable.NewTable(termtable.WithTargetWidth(60))
+```
+
+A function that builds a table for the terminal usually sets
+`WithMaxWidthPercent(100)`; that bound also applies to a pinned
+width, so the same function cannot be pinned wider than the screen
+by adding `WithTargetWidth`. Give it a width parameter and choose
+the options from it:
+
+```go
+opts := []termtable.TableOption{termtable.WithMaxWidthPercent(100)}
+if width > 0 { // tests, or a --width flag
+    opts = []termtable.TableOption{termtable.WithTargetWidth(width)}
+}
+```
+
+Colours are a second source of difference: set `color.NoColor = true`
+(`github.com/fatih/color`) in the test, or strip the escapes with
+`termtable.StripANSI`.
+
+### A listing that fits the screen
+
+The most common table on a command line is a listing: one line per
+row, no grid, as wide as the terminal, long cells shortened. It takes
+four things, each from a different page of these docs:
+
+1. `border: none` on the table and a bottom border on the header
+   ([borders](borders.md#per-edge-borders)).
+2. `white-space: nowrap` on every column, so a cell that does not fit
+   is cut with an ellipsis instead of wrapping
+   ([wrapping](wrapping.md)).
+3. `WithMaxWidthPercent(100)`, to use the whole terminal.
+4. A floor and a weight per column
+   ([columns](columns.md#sizing-columns-by-their-content)): without
+   them a single-line column may shrink to its ellipsis, and leftover
+   width is shared equally, not by need.
+
+[examples/listing.md](../examples/listing.md) has it whole.
 
 Both call the same three-pass pipeline:
 
