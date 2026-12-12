@@ -123,3 +123,77 @@ func TestMeasureWalksAllSections(t *testing.T) {
 		t.Errorf("single column widths = min=%d des=%d, want 1/1", m.colMin[0], m.colDesired[0])
 	}
 }
+
+// A single-line cell asks for enough room to show the start of its
+// content, not just an ellipsis; shorter content asks for all of it.
+func TestMeasureSingleLineMinimum(t *testing.T) {
+	tbl := NewTable()
+	r := tbl.AddRow()
+	r.AddCell(WithContent("identifier"), WithSingleLine())
+	r.AddCell(WithContent("ok"), WithSingleLine())
+	r.AddCell(WithContent(""), WithSingleLine())
+	r.AddCell(WithContent("two words"))
+
+	m := Measure(tbl)
+	want := []int{singleLineMinWidth, 2, 0, 5}
+	for i, w := range want {
+		if m.colMin[i] != w {
+			t.Errorf("colMin[%d] = %d, want %d", i, m.colMin[i], w)
+		}
+	}
+}
+
+// A single-line column left at its minimum shows the start of its
+// content.
+func TestSingleLineColumnAtMinimumShowsContent(t *testing.T) {
+	tbl := NewTable(WithTargetWidth(40))
+	tbl.Column(0).Style("white-space: nowrap").SetWeight(0)
+	r := tbl.AddRow()
+	r.AddCell(WithContent("policy"))
+	r.AddCell(WithContent("a description of it"))
+
+	if out := tbl.String(); !strings.Contains(out, "│ pol… │") {
+		t.Errorf("want the column cut to %q:\n%s", "pol…", out)
+	}
+}
+
+// The minimum is a content minimum: it gives way when the table has
+// no room for the minimums of all its columns.
+func TestSingleLineMinimumGivesWayWhenTooNarrow(t *testing.T) {
+	// overhead = 13, 7 left for four columns asking for 4 each.
+	tbl := NewTable(WithTargetWidth(20))
+	r := tbl.AddRow()
+	for range 4 {
+		r.AddCell(WithContent("identifier"), WithSingleLine())
+	}
+
+	var buf strings.Builder
+	if _, err := tbl.WriteTo(&buf); err != nil {
+		t.Fatalf("unexpected err: %v", err)
+	}
+	for _, line := range strings.Split(strings.TrimRight(buf.String(), "\n"), "\n") {
+		if w := DisplayWidth(line); w != 20 {
+			t.Errorf("line is %d wide, want 20: %q", w, line)
+		}
+	}
+}
+
+// A width or a cap below the single-line minimum is raised to it when
+// the content is longer, as with any content minimum; content that
+// fits keeps the width asked for.
+func TestSingleLineMinimumWinsOverNarrowPin(t *testing.T) {
+	widths := func(content string) []int {
+		tbl := NewTable(WithTargetWidth(40))
+		tbl.Column(0).Style("white-space: nowrap").SetWidth(2)
+		r := tbl.AddRow()
+		r.AddCell(WithContent(content))
+		r.AddCell(WithContent("b"))
+		return Layout(tbl, Measure(tbl)).colAssigned
+	}
+	if got := widths("identifier")[0]; got != singleLineMinWidth {
+		t.Errorf("long content: width = %d, want %d", got, singleLineMinWidth)
+	}
+	if got := widths("ok")[0]; got != 2 {
+		t.Errorf("short content: width = %d, want 2", got)
+	}
+}

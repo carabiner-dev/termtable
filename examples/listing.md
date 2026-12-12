@@ -71,7 +71,7 @@ and on one of 64:
 - **The floors choose what gives way.** With room for everything,
   every column gets what its content needs and no configuration is
   required. On a narrow terminal the shortage is shared, and a
-  single-line column has a content minimum of one cell: without
+  single-line column asks for no more than four cells: without
   `SetMin` a long `ID` is cut like any other cell.
   See [columns](../docs/columns.md#sizing-columns-by-their-content).
 - **`DisplayWidth`, not `len`.** It counts terminal cells: wide
